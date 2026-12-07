@@ -20,6 +20,8 @@
       "README.md",
       "package.json",
       "package-lock.json",
+      ".git/**",
+      "**/.git/**",
       "**/.*",
       "**/node_modules/**"
     ],
