@@ -1358,23 +1358,31 @@
   // =========================================================================
   function applyPreviewScale() {
     const zoomSelect = document.getElementById('preview-zoom');
+    const viewport = document.getElementById('paper-viewport');
     const stage = document.getElementById('paper-stage');
     const pane = document.querySelector('.preview-pane');
-    if (!zoomSelect || !stage || !pane) return;
+    const activeSheet = sheets[state.activeDoc];
+    if (!zoomSelect || !viewport || !stage || !pane || !activeSheet) return;
 
     const mode = zoomSelect.value;
+    const isMobileLayout = window.matchMedia('(max-width: 1024px)').matches;
+    const padAllowance = isMobileLayout ? 24 : 48;
+    const availableWidth = Math.max(280, pane.clientWidth - padAllowance);
+
+    // Unscaled A4 dimensions in CSS px (~794 x 1123)
+    const sheetW = activeSheet.offsetWidth || 794;
+    const sheetH = activeSheet.offsetHeight || 1123;
+
     let scale = 1;
     if (mode === 'fit') {
-      const availableWidth = pane.clientWidth - 48;
-      // 210mm is ~793.7px at 96dpi
-      const sheetPx = 794;
-      scale = availableWidth > 0 ? Math.min(1, Math.max(0.42, availableWidth / sheetPx)) : 1;
+      scale = Math.min(1, Math.max(0.32, availableWidth / sheetW));
     } else {
       scale = parseFloat(mode) || 1;
     }
 
     stage.style.transform = scale === 1 ? 'none' : `scale(${scale})`;
-    stage.style.marginBlockEnd = scale < 1 ? `${Math.round((scale - 1) * 1122)}px` : '0';
+    viewport.style.inlineSize = `${Math.ceil(sheetW * scale)}px`;
+    viewport.style.blockSize = `${Math.ceil(sheetH * scale)}px`;
   }
 
   function syncCommonDataToActiveForm() {
@@ -1615,9 +1623,13 @@
 
     // Ensure scale is reset right before browser print dialog captures layout
     window.addEventListener('beforeprint', () => {
+      const viewport = document.getElementById('paper-viewport');
       const stage = document.getElementById('paper-stage');
       stage.style.transform = 'none';
-      stage.style.marginBlockEnd = '0';
+      if (viewport) {
+        viewport.style.inlineSize = '';
+        viewport.style.blockSize = '';
+      }
     });
     window.addEventListener('afterprint', applyPreviewScale);
 

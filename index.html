@@ -2,9 +2,9 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Sistem Pembuatan Dokumen FPPP &amp; Prescreening — Konekta</title>
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
   <!-- App Topbar (Hidden when printing) -->
@@ -249,8 +249,9 @@
     </aside>
 
     <!-- RIGHT: Live 1:1 Paper Preview & Exact Print Output -->
-    <section class="preview-pane" aria-label="Pratinjau Cetak Dokumen">
-      <div id="paper-stage" class="paper-stage">
+    <section id="preview-section" class="preview-pane" aria-label="Pratinjau Cetak Dokumen">
+      <div id="paper-viewport" class="paper-viewport">
+        <div id="paper-stage" class="paper-stage">
 
         <!-- ============================================================== -->
         <!-- PRINT SHEET 1: FORM PRESCREENING DOKUMEN PEMBAYARAN FPPP       -->
@@ -389,6 +390,7 @@
           <div id="render-fppp-pag"></div>
         </article>
 
+        </div>
       </div>
     </section>
   </main>
@@ -426,10 +428,10 @@
     <div id="cloud-archive-list" class="cloud-archive-list"></div>
   </dialog>
 
-  <script defer src="assets/logo-data.js?v=4"></script>
+  <script defer src="assets/logo-data.js?v=5"></script>
   <script defer src="assets/vendor/html2canvas.min.js"></script>
   <script defer src="assets/vendor/jspdf.umd.min.js"></script>
-  <script defer src="app.js?v=4"></script>
-  <script type="module" src="firebase-cloud.js?v=4"></script>
+  <script defer src="app.js?v=5"></script>
+  <script type="module" src="firebase-cloud.js?v=5"></script>
 </body>
 </html>
