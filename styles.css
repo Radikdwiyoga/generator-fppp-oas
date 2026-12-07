@@ -1,0 +1,1430 @@
+/* ==========================================================================
+   1. DESIGN TOKENS & MODERN WEB RESET
+   ========================================================================== */
+:root {
+  --bg-app: #f1f5f9;
+  --surface: #ffffff;
+  --surface-subtle: #f8fafc;
+  --border-ui: #cbd5e1;
+  --border-input: #64748b;
+  --text-main: #0f172a;
+  --text-muted: #475569;
+  --accent: #0b57d0;
+  --accent-hover: #0842a0;
+  --accent-soft: #e8f0fe;
+  --success: #0f766e;
+  --success-hover: #115e59;
+  --danger: #b91c1c;
+  --danger-bg: #fef2f2;
+
+  /* Exact Document Template Colors */
+  --fppp-blue: #00B0F0;
+  --pre-osc-blue: #9DD7EB;
+  --pre-fin-green: #BDEBC0;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  color: var(--text-main);
+  background-color: var(--bg-app);
+  line-height: 1.45;
+}
+
+.brand-logo,
+.pre-kop-logo,
+.fppp-header-logo {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+.visually-hidden {
+  position: absolute;
+  clip-path: inset(50%);
+  overflow: clip;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   2. APP SHELL, TOPBAR & ACCESSIBLE TABS (Screen UI Only)
+   ========================================================================== */
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: safe center;
+  gap: 1rem;
+  padding-block: 0.75rem;
+  padding-inline: 1.25rem;
+  background: var(--surface);
+  border-block-end: 1px solid var(--border-ui);
+}
+
+.brand-area {
+  display: flex;
+  align-items: safe center;
+  gap: 0.875rem;
+  min-inline-size: 0;
+}
+
+.brand-logo {
+  inline-size: 148px;
+  block-size: auto;
+  flex: none;
+}
+
+.brand-divider {
+  inline-size: 1px;
+  block-size: 2rem;
+  background: var(--border-ui);
+  flex: none;
+}
+
+.brand-text {
+  min-inline-size: 0;
+}
+
+.app-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.app-subtitle {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.header-actions {
+  margin-inline-start: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: safe center;
+  gap: 0.5rem;
+}
+
+/* Tabbar + Preview Controls */
+.tabbar-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: safe center;
+  gap: 0.75rem;
+  padding-inline: 1.25rem;
+  background: var(--surface);
+  border-block-end: 1px solid var(--border-ui);
+}
+
+.tablist-scroller {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: inline proximity;
+  scrollbar-width: none;
+  gap: 0.25rem;
+  min-inline-size: 0;
+  flex: 1 1 auto;
+}
+
+.tablist-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+[role="tab"] {
+  position: relative;
+  flex: none;
+  scroll-snap-align: start;
+  appearance: none;
+  background: transparent;
+  border: 0;
+  padding-block: 0.75rem;
+  padding-inline: 1rem;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+[role="tab"]:hover {
+  color: var(--text-main);
+  background: var(--surface-subtle);
+}
+
+[role="tab"][aria-selected="true"] {
+  color: var(--accent);
+}
+
+[role="tab"][aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 3px solid var(--accent);
+}
+
+.preview-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: safe center;
+  gap: 1rem;
+  padding-block: 0.4rem;
+  font-size: 0.85rem;
+}
+
+.checkbox-inline {
+  display: flex;
+  align-items: safe center;
+  gap: 0.4rem;
+}
+
+.checkbox-inline input[type="checkbox"] {
+  inline-size: 1.05rem;
+  block-size: 1.05rem;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.checkbox-inline label {
+  cursor: pointer;
+  user-select: none;
+  color: var(--text-muted);
+}
+
+.zoom-group {
+  display: flex;
+  align-items: safe center;
+  gap: 0.4rem;
+}
+
+.zoom-label {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+#preview-zoom {
+  font: inherit;
+  font-size: 0.85rem;
+  padding-block: 0.25rem;
+  padding-inline: 0.5rem;
+  border: 1px solid var(--border-input);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+/* ==========================================================================
+   3. WORKSPACE SPLIT LAYOUT (Editor + Live Preview)
+   ========================================================================== */
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(360px, 470px) minmax(0, 1fr);
+  block-size: calc(100dvh - 112px);
+}
+
+@media (max-width: 1024px) {
+  .workspace {
+    grid-template-columns: 1fr;
+    block-size: auto;
+  }
+}
+
+.editor-pane {
+  background: var(--surface);
+  border-inline-end: 1px solid var(--border-ui);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  display: grid;
+}
+
+/* Keep all tabpanels in same grid cell so hidden="until-found" adds zero layout gap,
+   and disable pointer-events on hidden panels so later grid siblings never occlude clicks */
+.editor-pane > [role="tabpanel"] {
+  grid-area: 1 / 1;
+}
+
+.editor-pane > [role="tabpanel"][hidden] {
+  pointer-events: none;
+}
+
+.panel-inner {
+  padding: 1.25rem;
+}
+
+.panel-header {
+  margin-block-end: 1rem;
+  padding-block-end: 0.75rem;
+  border-block-end: 1px solid var(--border-ui);
+}
+
+.panel-header h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.05rem;
+}
+
+.panel-header p {
+  margin: 0;
+  font-size: 0.825rem;
+  color: var(--text-muted);
+}
+
+/* ==========================================================================
+   4. ACCESSIBLE FORM CONTROLS
+   ========================================================================== */
+.form-section {
+  border: 1px solid var(--border-ui);
+  border-radius: 8px;
+  padding: 0.9rem 1rem 1rem;
+  margin: 0 0 1rem;
+  background: var(--surface-subtle);
+}
+
+.form-section > legend {
+  padding-inline: 0.4rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.section-note {
+  margin: 0 0 0.75rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.25rem;
+  margin-block-end: 0.85rem;
+}
+
+.field:last-child {
+  margin-block-end: 0;
+}
+
+.field > label {
+  font-size: 0.825rem;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.field-hint {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.field input[type="text"],
+.field select,
+.field textarea {
+  font: inherit;
+  font-size: max(1rem, 1em);
+  min-block-size: 42px;
+  padding-block: 0.45rem;
+  padding-inline: 0.65rem;
+  border: 1px solid var(--border-input);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text-main);
+  inline-size: 100%;
+}
+
+.field textarea {
+  min-block-size: 64px;
+  resize: vertical;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+input:user-invalid,
+select:user-invalid,
+textarea:user-invalid {
+  border-color: var(--danger);
+  background-color: var(--danger-bg);
+}
+
+.field-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin-block-end: 0.85rem;
+}
+
+.field-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.field-grid-2 .field,
+.field-grid-3 .field {
+  margin-block-end: 0;
+}
+
+@media (max-width: 520px) {
+  .field-grid-2,
+  .field-grid-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: safe center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-block-size: 40px;
+  padding-block: 0.45rem;
+  padding-inline: 0.9rem;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.btn-primary:hover {
+  background: var(--accent-hover);
+}
+
+.btn-success {
+  background: var(--success);
+  color: #ffffff;
+}
+
+.btn-success:hover {
+  background: var(--success-hover);
+}
+
+.btn-cloud {
+  background: #1e293b;
+  color: #ffffff;
+}
+
+.btn-cloud:hover {
+  background: #0f172a;
+}
+
+.btn:disabled {
+  opacity: 0.72;
+  cursor: wait;
+}
+
+/* Accessible Indeterminate <progress> Spinner */
+@property --arc-start {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@property --arc-end {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@property --progress-dash-animation {
+  syntax: "*";
+  inherits: false;
+  initial-value: , progress-dash 3s ease-in-out infinite;
+}
+
+progress.loading-spinner:indeterminate::-webkit-progress-bar,
+progress.loading-spinner:indeterminate::-webkit-progress-value {
+  display: none;
+  background: none;
+}
+progress.loading-spinner:indeterminate::-moz-progress-bar {
+  display: none;
+  background: none;
+}
+
+progress.loading-spinner:indeterminate {
+  --_from: calc(90deg + var(--arc-start, 0deg));
+  --_to: calc(90deg + var(--arc-end, 158deg));
+  --size: 16px;
+  --thickness: 2.5px;
+  --spinner-color: #ffffff;
+  --track-color: rgb(255 255 255 / 0.28);
+  --spinner-duration: 1.2s;
+  --_used-spinner-duration: var(--spinner-duration);
+
+  inline-size: var(--size);
+  block-size: var(--size);
+  border-radius: 50%;
+  appearance: none;
+  border: 0;
+  background: conic-gradient(
+      from var(--_from),
+      var(--spinner-color) calc(var(--_to) - var(--_from)),
+      transparent 0
+    )
+    var(--track-color);
+  animation:
+    progress-spin var(--_used-spinner-duration) linear infinite
+    var(--progress-dash-animation, );
+}
+
+progress.loading-spinner[hidden] {
+  display: none;
+}
+
+@supports (background-clip: border-area) {
+  progress.loading-spinner:indeterminate {
+    background-clip: border-area;
+    border: var(--thickness) solid transparent;
+    background-origin: border-box;
+  }
+}
+
+@supports not (background-clip: border-area) {
+  progress.loading-spinner:indeterminate {
+    --clip-boundary: calc(100% - var(--thickness));
+    mask-image: radial-gradient(
+      farthest-side,
+      transparent var(--clip-boundary),
+      black var(--clip-boundary)
+    );
+  }
+}
+
+@media (forced-colors: active) {
+  progress.loading-spinner:indeterminate {
+    forced-color-adjust: none;
+    --spinner-color: CanvasText;
+    --track-color: Canvas;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  progress.loading-spinner:indeterminate {
+    --_used-spinner-duration: 6s;
+    --progress-dash-animation: ;
+    --arc-end: 158deg;
+  }
+}
+
+@keyframes progress-spin {
+  to { rotate: 1turn; }
+}
+
+@keyframes progress-dash {
+  from { --arc-start: 0deg; --arc-end: 3deg; }
+  50%  { --arc-start: 100deg; --arc-end: 358deg; }
+  to   { --arc-start: 360deg; --arc-end: 363deg; }
+}
+
+.btn-secondary {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: #bfdbfe;
+}
+
+.btn-secondary:hover {
+  background: #dbeafe;
+}
+
+.btn-outline-danger {
+  background: var(--surface);
+  color: var(--danger);
+  border-color: #fca5a5;
+}
+
+.btn-outline-danger:hover {
+  background: var(--danger-bg);
+}
+
+.btn-full {
+  inline-size: 100%;
+  min-block-size: 46px;
+}
+
+.btn-chip {
+  appearance: none;
+  background: var(--surface);
+  border: 1px solid var(--border-input);
+  border-radius: 999px;
+  padding-block: 0.25rem;
+  padding-inline: 0.65rem;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-chip:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.bulk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: safe center;
+  gap: 0.4rem;
+  margin-block-end: 0.75rem;
+}
+
+.bulk-label {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+/* Prescreening 14-row Editor Cards */
+.checklist-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.doc-item-card {
+  background: var(--surface);
+  border: 1px solid var(--border-ui);
+  border-radius: 6px;
+  padding: 0.6rem 0.7rem;
+}
+
+.doc-item-top {
+  display: flex;
+  align-items: safe center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-block-end: 0.45rem;
+}
+
+.doc-item-title {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.vendor-radios {
+  display: inline-flex;
+  align-items: safe center;
+  gap: 0.35rem;
+  flex: none;
+}
+
+.vendor-radio-opt {
+  display: inline-flex;
+  align-items: safe center;
+  gap: 0.2rem;
+  font-size: 0.78rem;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-ui);
+  border-radius: 4px;
+  padding: 0.15rem 0.4rem;
+}
+
+.vendor-radio-opt input[type="radio"] {
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.vendor-radio-opt label {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.doc-item-inputs {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 0.45rem;
+}
+
+.doc-item-inputs input[type="text"] {
+  font: inherit;
+  font-size: max(1rem, 0.85rem);
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--border-input);
+  border-radius: 5px;
+  inline-size: 100%;
+}
+
+/* FPPP Line Item Cards & Checklists */
+.item-row-card {
+  background: var(--surface);
+  border: 1px solid var(--border-ui);
+  border-radius: 6px;
+  padding: 0.75rem;
+  margin-block-end: 0.65rem;
+}
+
+.item-row-card-head {
+  display: flex;
+  align-items: safe center;
+  justify-content: space-between;
+  margin-block-end: 0.5rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.check-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem 0.75rem;
+}
+
+.check-item {
+  display: flex;
+  align-items: safe center;
+  gap: 0.45rem;
+  font-size: 0.84rem;
+}
+
+.check-item input[type="checkbox"],
+.check-item input[type="radio"] {
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+  accent-color: var(--accent);
+  flex: none;
+  cursor: pointer;
+}
+
+.check-item label {
+  cursor: pointer;
+}
+
+.form-submit-bar {
+  position: sticky;
+  inset-block-end: 0;
+  background: var(--surface);
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--border-ui);
+}
+
+.form-submit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+/* ==========================================================================
+   5. PAPER PREVIEW PANE (Screen Simulation of Printed Sheet)
+   ========================================================================== */
+.preview-pane {
+  overflow: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  padding: 1.5rem;
+  display: flex;
+  justify-content: safe center;
+  align-items: flex-start;
+}
+
+.paper-stage {
+  transform-origin: top center;
+}
+
+.print-sheet {
+  display: none;
+  background: #ffffff;
+  color: #000000;
+  inline-size: 210mm;
+  min-block-size: 297mm;
+  box-shadow: 0 10px 30px rgb(15 23 42 / 0.16), 0 1px 4px rgb(15 23 42 / 0.08);
+  position: relative;
+}
+
+.print-sheet.is-active-sheet {
+  display: block;
+}
+
+/* ==========================================================================
+   6. EXACT TEMPLATE 1: FORM PRESCREENING DOKUMEN PEMBAYARAN FPPP (PDF Match)
+   ========================================================================== */
+.sheet-prescreening {
+  padding: 10.5mm 16.5mm 10mm 16.5mm;
+  font-family: Arial, Helvetica, sans-serif;
+  color: #000000;
+  display: none;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.sheet-prescreening.is-active-sheet {
+  display: flex;
+}
+
+.pre-kop-header {
+  padding-block-end: 1.5px;
+  margin-block-end: 4.2mm;
+  border-block-end: 0.6pt solid #000000;
+}
+
+.pre-kop-inner {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding-block-end: 2.4mm;
+  border-block-end: 1.75pt solid #000000;
+}
+
+.pre-kop-logo {
+  inline-size: 38mm;
+  block-size: auto;
+}
+
+.pre-doc-title {
+  margin: 0 0 4.8mm;
+  text-align: center;
+  font-size: 12pt;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.pre-meta-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1.05mm;
+  padding-inline-start: 1mm;
+}
+
+.pre-meta-group-second {
+  margin-block-start: 3.4mm;
+}
+
+.pre-meta-row {
+  display: grid;
+  grid-template-columns: 37mm minmax(0, 1fr);
+  align-items: baseline;
+  font-size: 7.8pt;
+  line-height: 1.25;
+}
+
+.pre-meta-label {
+  font-weight: 700;
+}
+
+.pre-meta-val {
+  font-weight: 400;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.pre-intro-line {
+  margin: 4.2mm 0 1.6mm;
+  font-size: 7.8pt;
+  font-weight: 700;
+}
+
+.pre-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 7.8pt;
+}
+
+.pre-col-no { inline-size: 4.2%; }
+.pre-col-jenis { inline-size: 59.4%; }
+.pre-col-jumlah { inline-size: 7.5%; }
+.pre-col-vendor { inline-size: 8.9%; }
+.pre-col-ket { inline-size: 20.0%; }
+
+.pre-table th,
+.pre-table td {
+  border: 1pt solid #000000;
+  padding: 0.95mm 1.5mm;
+  line-height: 1.2;
+  vertical-align: middle;
+}
+
+.pre-table th {
+  font-weight: 700;
+  text-align: center;
+  padding-block: 1.25mm;
+}
+
+.pre-td-center {
+  text-align: center;
+}
+
+.pre-td-left {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.pre-note-check {
+  margin: 1.5mm 0 0;
+  font-size: 6.4pt;
+  line-height: 1.3;
+}
+
+.pre-disclaimer {
+  margin-block-start: 3.8mm;
+  font-size: 6.4pt;
+  line-height: 1.45;
+}
+
+.pre-disclaimer p {
+  margin: 0;
+}
+
+.pre-sign-table {
+  margin-block-start: 2.8mm;
+  inline-size: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 8.4pt;
+}
+
+.pre-sign-col {
+  inline-size: 25%;
+}
+
+.pre-sign-table th,
+.pre-sign-table td {
+  border: 1pt solid #000000;
+  padding: 1.1mm 1.5mm;
+}
+
+.pre-bg-osc {
+  background-color: var(--pre-osc-blue);
+  font-weight: 700;
+  text-align: center;
+}
+
+.pre-bg-fin {
+  background-color: var(--pre-fin-green);
+  font-weight: 700;
+  text-align: center;
+}
+
+.pre-th-ket {
+  vertical-align: middle;
+}
+
+.pre-sub-th {
+  background-color: #ffffff;
+  font-weight: 700;
+  text-align: center;
+}
+
+.pre-sign-body-row td {
+  padding: 1.5mm 2mm;
+  vertical-align: bottom;
+}
+
+.pre-sign-cell {
+  min-block-size: 22.5mm;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  text-align: center;
+  font-size: 7.8pt;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.pre-ket-cell {
+  min-block-size: 22.5mm;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  text-align: left;
+  font-size: 7.5pt;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.pre-bottom-status {
+  margin-block-start: 2mm;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4.5mm;
+  font-size: 6.6pt;
+}
+
+.pre-underline {
+  display: inline-block;
+  min-inline-size: 15mm;
+}
+
+.pre-underline.has-val {
+  border-block-end: 0.6pt solid #000000;
+  padding-inline: 1mm;
+}
+
+.pre-page-footer {
+  text-align: right;
+  font-size: 8pt;
+  margin-block-start: 4mm;
+}
+
+/* ==========================================================================
+   7. EXACT TEMPLATE 2 & 3: FORM PENGAJUAN PEMBAYARAN & PEMBUKUAN (Excel Match)
+   ========================================================================== */
+.sheet-fppp {
+  padding: 9mm 10mm 8mm 10mm;
+  font-family: Calibri, "Segoe UI", Arial, sans-serif;
+  color: #000000;
+}
+
+.fppp-grid-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 8.5pt;
+  line-height: 1.22;
+}
+
+/* Exact Excel B..K Column Proportions (Sum = 122.30 Excel units) */
+.fppp-col-b { inline-size: 6.89%; }
+.fppp-col-c { inline-size: 17.98%; }
+.fppp-col-d { inline-size: 9.96%; }
+.fppp-col-e { inline-size: 14.62%; }
+.fppp-col-f { inline-size: 5.27%; }
+.fppp-col-g { inline-size: 6.89%; }
+.fppp-col-h { inline-size: 9.15%; }
+.fppp-col-i { inline-size: 8.70%; }
+.fppp-col-j { inline-size: 8.84%; }
+.fppp-col-k { inline-size: 11.70%; }
+
+.fppp-grid-table td,
+.fppp-grid-table th {
+  padding: 0.6mm 1.1mm;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+/* Header B1:K2 with Konekta Logo at B1:C2 */
+.fppp-header-wrap {
+  position: relative;
+}
+
+.fppp-header-logo {
+  position: absolute;
+  inset-block-start: 0.6mm;
+  inset-inline-start: 0.4mm;
+  inline-size: 29.5mm;
+  block-size: auto;
+  pointer-events: none;
+}
+
+.fppp-title-cell {
+  border-block-start: 0.75pt solid #000000;
+  text-align: center;
+  font-size: 11pt;
+  font-weight: 700;
+  padding-block: 0.9mm 0.4mm !important;
+}
+
+.fppp-nomor-cell {
+  border-block-end: 1.5pt solid #000000;
+  text-align: center;
+  font-size: 10.8pt;
+  font-weight: 700;
+  padding-block: 0.3mm 1.1mm !important;
+}
+
+.fppp-spacer-sm td {
+  block-size: 2.5mm;
+  padding: 0 !important;
+}
+
+.fppp-spacer-md td {
+  block-size: 4.5mm;
+  padding: 0 !important;
+}
+
+/* Metadata Rows 4..8 */
+.fppp-meta-lbl {
+  font-weight: 700;
+  font-size: 8.5pt;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.fppp-meta-lbl-top {
+  font-weight: 700;
+  font-size: 8.5pt;
+  text-align: left;
+  vertical-align: top !important;
+}
+
+.fppp-meta-val {
+  font-family: Arial, sans-serif;
+  font-size: 8pt;
+  border-block-end: 0.5pt dotted #555555;
+  padding-block: 0.7mm !important;
+}
+
+.fppp-meta-val-jumlah {
+  font-family: Arial, sans-serif;
+  font-size: 8pt;
+  border-block-start: 0.5pt dotted #555555;
+  border-block-end: 0.5pt dotted #555555;
+  padding-block: 0.7mm !important;
+}
+
+/* Blue Fill Utility */
+.fppp-bg-blue {
+  background-color: var(--fppp-blue);
+}
+
+/* Border Utilities Matching Excel Thin (0.75pt) & Medium (1.5pt) */
+.bd-thin-all { border: 0.75pt solid #000000; }
+.bd-med-all  { border: 1.5pt solid #000000; }
+
+.bd-t-med  { border-block-start: 1.5pt solid #000000; }
+.bd-b-med  { border-block-end: 1.5pt solid #000000; }
+.bd-l-med  { border-inline-start: 1.5pt solid #000000; }
+.bd-r-med  { border-inline-end: 1.5pt solid #000000; }
+
+.bd-t-thin { border-block-start: 0.75pt solid #000000; }
+.bd-b-thin { border-block-end: 0.75pt solid #000000; }
+.bd-l-thin { border-inline-start: 0.75pt solid #000000; }
+.bd-r-thin { border-inline-end: 0.75pt solid #000000; }
+
+/* Items Table Header & Body */
+.fppp-th {
+  background-color: var(--fppp-blue);
+  font-weight: 700;
+  font-size: 8.2pt;
+  text-align: center;
+  vertical-align: middle;
+  padding: 1mm 0.8mm !important;
+}
+
+.fppp-item-row td {
+  min-block-size: 13.5mm;
+  block-size: 13.5mm;
+  font-size: 8.3pt;
+  padding: 1.1mm 1.2mm !important;
+}
+
+.fppp-project-cell {
+  font-weight: 700;
+  text-align: center;
+}
+
+.fppp-num-right {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.fppp-center {
+  text-align: center;
+}
+
+.fppp-left {
+  text-align: left;
+}
+
+.fppp-bold {
+  font-weight: 700;
+}
+
+.fppp-bold-italic {
+  font-weight: 700;
+  font-style: italic;
+}
+
+/* Lampiran Dokumen Checkboxes */
+.fppp-check-box-blue {
+  background-color: var(--fppp-blue);
+  border: 0.75pt solid #000000;
+  text-align: center;
+  font-weight: 700;
+  font-size: 8.5pt;
+  block-size: 4.3mm;
+}
+
+.fppp-check-box-white {
+  background-color: #ffffff;
+  border: 0.75pt solid #000000;
+  text-align: center;
+  font-weight: 700;
+  font-size: 7.8pt;
+  block-size: 4.3mm;
+}
+
+/* Signature Heights */
+.fppp-osc-sign-space {
+  block-size: 14.5mm;
+  vertical-align: bottom !important;
+  text-align: center;
+  font-weight: 700;
+  padding-block-end: 1mm !important;
+}
+
+.fppp-pag-sign-space {
+  block-size: 17.5mm;
+}
+
+.fppp-pag-name-cell {
+  block-size: 4.6mm;
+  text-align: center;
+  font-weight: 700;
+}
+
+.fppp-cut-line {
+  font-weight: 700;
+  font-size: 10.8pt;
+  white-space: nowrap;
+  overflow: clip;
+  padding-block: 0.6mm !important;
+}
+
+/* Finance Team Checkboxes & Spacer Rows */
+.fppp-fin-gap td {
+  block-size: 1.1mm;
+  padding: 0 !important;
+  font-size: 1pt;
+  line-height: 1;
+}
+
+.fppp-fin-top-gap td {
+  block-size: 2.2mm;
+  padding: 0 !important;
+  font-size: 1pt;
+  line-height: 1;
+}
+
+.fppp-fin-box {
+  background-color: var(--fppp-blue);
+  border: 1.5pt solid #000000;
+  text-align: center;
+  font-weight: 700;
+  font-size: 8.5pt;
+  block-size: 4.4mm;
+}
+
+.fppp-fin-lbl {
+  font-size: 7.4pt;
+  font-weight: 700;
+  padding-inline-start: 1.4mm !important;
+}
+
+.fppp-fin-verif-cell {
+  vertical-align: bottom !important;
+  text-align: center;
+  font-weight: 700;
+  padding: 1.5mm !important;
+}
+
+.fppp-fin-ket-cell {
+  vertical-align: top !important;
+  text-align: left;
+  padding: 1.5mm !important;
+  white-space: pre-wrap;
+}
+
+/* ==========================================================================
+   8. NATIVE <dialog> FOR CLOUD FIRESTORE ARCHIVES
+   ========================================================================== */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgb(15 23 42 / 0.48);
+}
+
+.cloud-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  inline-size: min(760px, calc(100dvw - 2rem));
+  max-block-size: min(82dvh, 720px);
+  border: 1px solid var(--border-ui);
+  border-radius: 12px;
+  padding: 1.25rem;
+  background: var(--surface);
+  color: var(--text-main);
+  box-shadow: 0 20px 50px rgb(15 23 42 / 0.25);
+}
+
+.cloud-dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block-end: 0.75rem;
+  border-block-end: 1px solid var(--border-ui);
+}
+
+.cloud-dialog-heading {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.cloud-dialog-sub {
+  margin: 0.2rem 0 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.cloud-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.cloud-filter-row select,
+.cloud-filter-row input[type="search"] {
+  font: inherit;
+  font-size: max(1rem, 0.9rem);
+  min-block-size: 40px;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--border-input);
+  border-radius: 6px;
+  background: var(--surface);
+}
+
+.cloud-filter-row input[type="search"] {
+  flex: 1 1 240px;
+}
+
+.cloud-status-banner {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  min-block-size: 1.2rem;
+}
+
+.cloud-archive-list {
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding-inline-end: 0.2rem;
+}
+
+.cloud-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: safe center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.8rem 0.95rem;
+  border: 1px solid var(--border-ui);
+  border-radius: 8px;
+  background: var(--surface-subtle);
+}
+
+.cloud-card-info {
+  min-inline-size: 0;
+  flex: 1 1 300px;
+}
+
+.cloud-badge {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  margin-block-end: 0.25rem;
+}
+
+.cloud-card-title {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.cloud-card-meta {
+  margin: 0.2rem 0 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.cloud-card-actions {
+  display: flex;
+  align-items: safe center;
+  gap: 0.45rem;
+}
+
+.cloud-empty {
+  text-align: center;
+  padding: 2rem 1rem;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  border: 1px dashed var(--border-ui);
+  border-radius: 8px;
+}
+
+/* ==========================================================================
+   9. EXACT PRINT MEDIA RULES
+   ========================================================================== */
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .workspace {
+    display: block !important;
+    block-size: auto !important;
+  }
+
+  .preview-pane {
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    display: block !important;
+  }
+
+  .paper-stage {
+    transform: none !important;
+    inline-size: 100% !important;
+  }
+
+  .print-sheet {
+    box-shadow: none !important;
+    margin: 0 !important;
+    inline-size: 210mm !important;
+    min-block-size: 297mm !important;
+    max-block-size: 297mm !important;
+    overflow: clip !important;
+    page-break-after: avoid;
+    break-inside: avoid;
+  }
+}

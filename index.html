@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistem Pembuatan Dokumen FPPP &amp; Prescreening — Konekta</title>
+  <link rel="stylesheet" href="styles.css?v=4">
+</head>
+<body>
+  <!-- App Topbar (Hidden when printing) -->
+  <header class="app-header no-print">
+    <div class="brand-area">
+      <img src="assets/konekta-logo.png" alt="Konekta" width="160" height="45" class="brand-logo">
+      <div class="brand-divider" aria-hidden="true"></div>
+      <div class="brand-text">
+        <h1 class="app-title">Generator Dokumen Pembayaran FPPP</h1>
+        <p class="app-subtitle">Isi form dan cetak langsung sesuai format standar template asli</p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" id="btn-cloud-save" class="btn btn-cloud" title="Simpan dokumen aktif ke database Cloud Firestore">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+          <path d="M12 13v5M9.5 15.5 12 13l2.5 2.5"/>
+        </svg>
+        <span id="btn-cloud-save-label">Simpan Cloud</span>
+      </button>
+      <button type="button" id="btn-cloud-history" class="btn btn-secondary" title="Lihat dan muat riwayat arsip dokumen dari Cloud Firestore">
+        Riwayat Cloud
+      </button>
+      <button type="button" id="btn-sync-data" class="btn btn-secondary" title="Salin data vendor, rekening, SPK, dan invoice dari dokumen lain">
+        Salin Data Umum
+      </button>
+      <button type="button" id="btn-reset-form" class="btn btn-outline-danger" title="Kosongkan isian pada dokumen yang sedang aktif">
+        Kosongkan Form
+      </button>
+      <button type="button" id="btn-download-pdf" class="btn btn-success" title="Simpan dan unduh dokumen aktif sebagai file PDF">
+        <svg class="btn-pdf-icon" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        <progress aria-label="Menyiapkan PDF" class="loading-spinner" hidden></progress>
+        <span class="btn-pdf-label">Save / Download PDF</span>
+      </button>
+      <button type="button" id="btn-print" class="btn btn-primary">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+          <rect x="6" y="14" width="12" height="8"/>
+        </svg>
+        Cetak Dokumen
+      </button>
+    </div>
+  </header>
+
+  <!-- Document Selector Tabs (Hidden when printing) -->
+  <div class="tabbar-bar no-print">
+    <div class="tablist-scroller" focusgroup="tablist nomemory" role="tablist" aria-label="Pilih Template Dokumen">
+      <button type="button" role="tab" id="tab-prescreening" data-doc="prescreening" aria-selected="true" focusgroupstart>
+        1. Form Prescreening FPPP
+      </button>
+      <button type="button" role="tab" id="tab-fppp-osc" data-doc="fppp_osc" aria-selected="false" tabindex="-1">
+        2. Form FPPP (Dengan Verifikasi OSC)
+      </button>
+      <button type="button" role="tab" id="tab-fppp-pag" data-doc="fppp_pag" aria-selected="false" tabindex="-1">
+        3. Form FPPP (Tanpa Verifikasi OSC)
+      </button>
+    </div>
+
+    <div class="preview-controls">
+      <div class="checkbox-inline">
+        <input type="checkbox" id="toggle-placeholders" checked>
+        <label for="toggle-placeholders">Tampilkan teks contoh saat kosong</label>
+      </div>
+      <div class="zoom-group" role="group" aria-label="Zoom pratinjau kertas">
+        <label for="preview-zoom" class="zoom-label">Skala:</label>
+        <select id="preview-zoom" name="preview_zoom">
+          <option value="fit" selected>Sesuaikan Layar</option>
+          <option value="1">100%</option>
+          <option value="0.85">85%</option>
+          <option value="0.75">75%</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Status Announcement for Assistive Tech -->
+  <div id="live-status" class="visually-hidden" role="status" aria-live="polite"></div>
+
+  <!-- Main Workspace Split Layout -->
+  <main class="workspace">
+    <!-- LEFT: Interactive Form Editor Panels (Hidden when printing) -->
+    <aside class="editor-pane no-print" aria-label="Panel Input Data Dokumen">
+
+      <!-- ================================================================ -->
+      <!-- PANEL 1: FORM PRESCREENING DOKUMEN PEMBAYARAN FPPP               -->
+      <!-- ================================================================ -->
+      <div role="tabpanel" id="panel-prescreening" aria-labelledby="tab-prescreening">
+        <div class="panel-inner">
+          <div class="panel-header">
+            <h2 id="heading-form-pre">Input Form Prescreening FPPP</h2>
+            <p>Sesuai template <strong>FORM PRESCREENING DOKUMEN PEMBAYARAN FPPP</strong>. Perubahan langsung tampil pada pratinjau kertas di sebelah kanan.</p>
+          </div>
+
+          <form id="form-prescreening" aria-labelledby="heading-form-pre" action="#" method="post" novalidate>
+            <fieldset class="form-section">
+              <legend>Identitas Perusahaan &amp; SPK</legend>
+
+              <div class="field">
+                <label for="pre-no">No</label>
+                <input type="text" id="pre-no" name="no" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next">
+              </div>
+
+              <div class="field">
+                <label for="pre-perusahaan">Nama Perusahaan</label>
+                <input type="text" id="pre-perusahaan" name="nama_perusahaan" autocomplete="organization" enterkeyhint="next">
+              </div>
+
+              <div class="field">
+                <label for="pre-rekening">Rekening</label>
+                <input type="text" id="pre-rekening" name="rekening" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next" aria-describedby="pre-rek-hint">
+                <span id="pre-rek-hint" class="field-hint">Contoh: BCA 1234567890 a.n PT Contoh</span>
+              </div>
+
+              <div class="field">
+                <label for="pre-no-spk">No SPK</label>
+                <input type="text" id="pre-no-spk" name="no_spk" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next">
+              </div>
+
+              <div class="field">
+                <label for="pre-perihal-spk">Perihal SPK</label>
+                <input type="text" id="pre-perihal-spk" name="perihal_spk" enterkeyhint="next">
+              </div>
+            </fieldset>
+
+            <fieldset class="form-section">
+              <legend>Informasi Invoice &amp; PIC</legend>
+
+              <div class="field">
+                <label for="pre-invoice-no">Invoice No</label>
+                <input type="text" id="pre-invoice-no" name="invoice_no" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next">
+              </div>
+
+              <div class="field">
+                <label for="pre-nominal">Nominal Invoice</label>
+                <input type="text" id="pre-nominal" name="nominal_invoice" inputmode="numeric" enterkeyhint="next" aria-describedby="pre-nom-hint">
+                <span id="pre-nom-hint" class="field-hint">Contoh: Rp 15.000.000</span>
+              </div>
+
+              <div class="field">
+                <label for="pre-pic1">Nama &amp; No HP PIC 1</label>
+                <input type="text" id="pre-pic1" name="pic1" enterkeyhint="next">
+              </div>
+
+              <div class="field">
+                <label for="pre-pic2">Nama &amp; No HP PIC 2</label>
+                <input type="text" id="pre-pic2" name="pic2" enterkeyhint="next">
+              </div>
+            </fieldset>
+
+            <fieldset class="form-section">
+              <legend>Kelengkapan Persyaratan Dokumen (1–14)</legend>
+              <div class="bulk-actions">
+                <span class="bulk-label">Isi cepat kolom VENDOR:</span>
+                <button type="button" class="btn-chip" data-pre-bulk="">Kosongkan Semua</button>
+                <button type="button" class="btn-chip" data-pre-bulk="√">Tandai Semua (√)</button>
+                <button type="button" class="btn-chip" data-pre-bulk="-">Tandai Semua (-)</button>
+              </div>
+              <div id="pre-docs-editor" class="checklist-editor"></div>
+            </fieldset>
+
+            <fieldset class="form-section">
+              <legend>Kolom OSC, Finance &amp; Status Bawah (Opsional)</legend>
+              <p class="section-note">Kosongkan jika tanda tangan, nama, atau status akan diisi manual setelah dicetak.</p>
+
+              <div class="field-grid-2">
+                <div class="field">
+                  <label for="pre-osc-diperiksa">OSC — Diperiksa oleh</label>
+                  <input type="text" id="pre-osc-diperiksa" name="osc_diperiksa">
+                </div>
+                <div class="field">
+                  <label for="pre-osc-dibuat">OSC — Dibuat Oleh</label>
+                  <input type="text" id="pre-osc-dibuat" name="osc_dibuat">
+                </div>
+              </div>
+
+              <div class="field-grid-2">
+                <div class="field">
+                  <label for="pre-fin-dikonfirmasi">Finance — Dikonfirmasi Oleh</label>
+                  <input type="text" id="pre-fin-dikonfirmasi" name="fin_dikonfirmasi">
+                </div>
+                <div class="field">
+                  <label for="pre-box-keterangan">Keterangan (Kotak Kanan)</label>
+                  <textarea id="pre-box-keterangan" name="box_keterangan" rows="2"></textarea>
+                </div>
+              </div>
+
+              <div class="field-grid-3">
+                <div class="field">
+                  <label for="pre-status-mgr">Status Manager</label>
+                  <input type="text" id="pre-status-mgr" name="status_manager">
+                </div>
+                <div class="field">
+                  <label for="pre-tgl-verif">Tanggal Verifikasi</label>
+                  <input type="text" id="pre-tgl-verif" name="tanggal_verifikasi">
+                </div>
+                <div class="field">
+                  <label for="pre-maker">Maker</label>
+                  <input type="text" id="pre-maker" name="maker">
+                </div>
+              </div>
+            </fieldset>
+
+            <div class="form-submit-bar form-submit-grid">
+              <button type="button" class="btn btn-success btn-full js-download-pdf-btn">Save / Download PDF</button>
+              <button type="submit" class="btn btn-primary btn-full">Cetak Langsung</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- ================================================================ -->
+      <!-- PANEL 2: FORM FPPP (DENGAN VERIFIKASI OSC)                       -->
+      <!-- ================================================================ -->
+      <div role="tabpanel" id="panel-fppp-osc" aria-labelledby="tab-fppp-osc" hidden="until-found">
+        <div class="panel-inner">
+          <div class="panel-header">
+            <h2 id="heading-form-osc">Input Form FPPP (Dengan Verifikasi OSC)</h2>
+            <p>Sesuai template Excel <strong>FORM PENGAJUAN PEMBAYARAN &amp; PEMBUKUAN</strong> dengan bagian <strong>Verifikasi Operation Support Center (OSC)</strong> dan logo Konekta.</p>
+          </div>
+          <div id="mount-fppp-osc"></div>
+        </div>
+      </div>
+
+      <!-- ================================================================ -->
+      <!-- PANEL 3: FORM FPPP (TANPA VERIFIKASI OSC)                        -->
+      <!-- ================================================================ -->
+      <div role="tabpanel" id="panel-fppp-pag" aria-labelledby="tab-fppp-pag" hidden="until-found">
+        <div class="panel-inner">
+          <div class="panel-header">
+            <h2 id="heading-form-pag">Input Form FPPP (Tanpa Verifikasi OSC)</h2>
+            <p>Sesuai template Excel <strong>FORM PENGAJUAN PEMBAYARAN &amp; PEMBUKUAN</strong> langsung ke <strong>PAG &amp; Finance Team</strong> dengan logo Konekta.</p>
+          </div>
+          <div id="mount-fppp-pag"></div>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- RIGHT: Live 1:1 Paper Preview & Exact Print Output -->
+    <section class="preview-pane" aria-label="Pratinjau Cetak Dokumen">
+      <div id="paper-stage" class="paper-stage">
+
+        <!-- ============================================================== -->
+        <!-- PRINT SHEET 1: FORM PRESCREENING DOKUMEN PEMBAYARAN FPPP       -->
+        <!-- ============================================================== -->
+        <article id="sheet-prescreening" class="print-sheet sheet-prescreening is-active-sheet" aria-label="Pratinjau Form Prescreening Dokumen Pembayaran FPPP">
+          <div class="pre-doc-body">
+            <header class="pre-kop-header">
+              <div class="pre-kop-inner">
+                <img src="assets/konekta-logo.png" alt="Konekta" width="1024" height="288" class="pre-kop-logo">
+              </div>
+            </header>
+
+            <h2 class="pre-doc-title">FORM PRESCREENING DOKUMEN PEMBAYARAN FPPP</h2>
+
+            <div class="pre-meta-group">
+              <div class="pre-meta-row">
+                <span class="pre-meta-label">No</span>
+                <span class="pre-meta-val" id="out-pre-no"></span>
+              </div>
+              <div class="pre-meta-row">
+                <span class="pre-meta-label">Nama Perusahaan</span>
+                <span class="pre-meta-val" id="out-pre-perusahaan"></span>
+              </div>
+              <div class="pre-meta-row">
+                <span class="pre-meta-label">Rekening</span>
+                <span class="pre-meta-val" id="out-pre-rekening"></span>
+              </div>
+              <div class="pre-meta-row">
+                <span class="pre-meta-label">No SPK</span>
+                <span class="pre-meta-val" id="out-pre-no-spk"></span>
+              </div>
+              <div class="pre-meta-row">
+                <span class="pre-meta-label">Perihal SPK</span>
+                <span class="pre-meta-val" id="out-pre-perihal-spk"></span>
+              </div>
+            </div>
+
+            <div class="pre-meta-group pre-meta-group-second">
+              <div class="pre-meta-row">
+                <span class="pre-meta-label">Invoice No</span>
+                <span class="pre-meta-val" id="out-pre-invoice-no"></span>
+              </div>
+              <div class="pre-meta-row">
+                <span class="pre-meta-label">Nominal Invoice</span>
+                <span class="pre-meta-val" id="out-pre-nominal"></span>
+              </div>
+              <div class="pre-meta-row">
+                <span class="pre-meta-label">Nama &amp; No HP PIC 1</span>
+                <span class="pre-meta-val" id="out-pre-pic1"></span>
+              </div>
+              <div class="pre-meta-row">
+                <span class="pre-meta-label">Nama &amp; No HP PIC 2</span>
+                <span class="pre-meta-val" id="out-pre-pic2"></span>
+              </div>
+            </div>
+
+            <p class="pre-intro-line">Dengan ini kami serahkan kelengkapan persyaratan Dokumen Pembayaran SBB:</p>
+
+            <table class="pre-table">
+              <colgroup>
+                <col class="pre-col-no">
+                <col class="pre-col-jenis">
+                <col class="pre-col-jumlah">
+                <col class="pre-col-vendor">
+                <col class="pre-col-ket">
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>No</th>
+                  <th>Jenis Dokumen</th>
+                  <th>Jumlah</th>
+                  <th>VENDOR</th>
+                  <th>Keterangan</th>
+                </tr>
+              </thead>
+              <tbody id="out-pre-tbody"></tbody>
+            </table>
+
+            <p class="pre-note-check">Beri tanda (√) jika ada, dan (-) jika tidak ada.</p>
+
+            <div class="pre-disclaimer">
+              <p>Konekta berhak mengembalikan Invoice dalam hal terdapat Dokumen Pembayaran yang tidak sesuai atau tidak lengkap.</p>
+              <p>Tanda Terima ini merupakan Prescreening awal dan selanjutnya akan dilakukan Verifikasi Atas kelengkapan dan Kebenaran Dokumen.</p>
+            </div>
+
+            <table class="pre-sign-table">
+              <colgroup>
+                <col class="pre-sign-col">
+                <col class="pre-sign-col">
+                <col class="pre-sign-col">
+                <col class="pre-sign-col">
+              </colgroup>
+              <thead>
+                <tr>
+                  <th colspan="2" class="pre-bg-osc">OSC</th>
+                  <th class="pre-bg-fin">Finance</th>
+                  <th rowspan="2" class="pre-bg-fin pre-th-ket">Keterangan</th>
+                </tr>
+                <tr>
+                  <th class="pre-sub-th">Diperiksa oleh</th>
+                  <th class="pre-sub-th">Dibuat Oleh</th>
+                  <th class="pre-sub-th">Dikonfirmasi Oleh</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="pre-sign-body-row">
+                  <td><div class="pre-sign-cell" id="out-pre-osc-diperiksa"></div></td>
+                  <td><div class="pre-sign-cell" id="out-pre-osc-dibuat"></div></td>
+                  <td><div class="pre-sign-cell" id="out-pre-fin-dikonfirmasi"></div></td>
+                  <td><div class="pre-ket-cell" id="out-pre-box-keterangan"></div></td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="pre-bottom-status">
+              <span>Status Manager: <span class="pre-underline" id="out-pre-status-mgr">__________</span></span>
+              <span>Tanggal Verifikasi: <span class="pre-underline" id="out-pre-tgl-verif">__________</span></span>
+              <span>Maker: <span class="pre-underline" id="out-pre-maker">__________</span></span>
+            </div>
+          </div>
+
+          <div class="pre-page-footer">1/1</div>
+        </article>
+
+        <!-- ============================================================== -->
+        <!-- PRINT SHEET 2: FORM FPPP (DENGAN VERIFIKASI OSC)               -->
+        <!-- ============================================================== -->
+        <article id="sheet-fppp-osc" class="print-sheet sheet-fppp" aria-label="Pratinjau Form FPPP Dengan Verifikasi OSC">
+          <div id="render-fppp-osc"></div>
+        </article>
+
+        <!-- ============================================================== -->
+        <!-- PRINT SHEET 3: FORM FPPP (TANPA VERIFIKASI OSC)                -->
+        <!-- ============================================================== -->
+        <article id="sheet-fppp-pag" class="print-sheet sheet-fppp" aria-label="Pratinjau Form FPPP Tanpa Verifikasi OSC">
+          <div id="render-fppp-pag"></div>
+        </article>
+
+      </div>
+    </section>
+  </main>
+
+  <!-- Native Modal Dialog for Cloud Firestore Archive (Hidden when printing) -->
+  <dialog id="cloud-archive-dialog" class="cloud-dialog no-print" closedby="any" aria-labelledby="cloud-dialog-title">
+    <div class="cloud-dialog-header">
+      <div>
+        <h1 id="cloud-dialog-title" class="cloud-dialog-heading">Riwayat Arsip Dokumen (Cloud Firestore)</h1>
+        <p class="cloud-dialog-sub">Pilih arsip untuk dimuat kembali ke form dan dicetak ulang.</p>
+      </div>
+      <form method="dialog">
+        <button value="close" class="btn btn-secondary" autofocus>Tutup</button>
+      </form>
+    </div>
+
+    <search class="cloud-filter-bar">
+      <div class="cloud-filter-row">
+        <label for="cloud-filter-type" class="visually-hidden">Filter jenis dokumen</label>
+        <select id="cloud-filter-type" name="filter_type">
+          <option value="all">Semua Jenis Dokumen</option>
+          <option value="prescreening">1. Form Prescreening FPPP</option>
+          <option value="fppp_osc">2. Form FPPP (Verifikasi OSC)</option>
+          <option value="fppp_pag">3. Form FPPP (Tanpa OSC)</option>
+        </select>
+
+        <label for="cloud-search-input" class="visually-hidden">Cari vendor atau nomor invoice</label>
+        <input type="search" id="cloud-search-input" name="q" placeholder="Cari nama vendor, nomor FPPP, atau invoice..." autocorrect="off" autocapitalize="none" spellcheck="false">
+
+        <button type="button" id="btn-cloud-refresh" class="btn btn-secondary">Muat Ulang</button>
+      </div>
+    </search>
+
+    <div id="cloud-status-banner" class="cloud-status-banner" role="status" aria-live="polite"></div>
+    <div id="cloud-archive-list" class="cloud-archive-list"></div>
+  </dialog>
+
+  <script defer src="assets/logo-data.js?v=4"></script>
+  <script defer src="assets/vendor/html2canvas.min.js"></script>
+  <script defer src="assets/vendor/jspdf.umd.min.js"></script>
+  <script defer src="app.js?v=4"></script>
+  <script type="module" src="firebase-cloud.js?v=4"></script>
+</body>
+</html>

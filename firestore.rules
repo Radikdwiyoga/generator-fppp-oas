@@ -1,0 +1,162 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following data structures:
+//
+// Collection: fppp_submissions
+// Document ID: {submissionId} (auto-generated or client-specified ID)
+// Fields (strictly these 10 required keys, no extraneous fields allowed):
+//   - docType: string (required, enum: ['prescreening', 'fppp_osc', 'fppp_pag']) - submission form category
+//   - title: string (required, length 1..200) - display title of the submission
+//   - nomor: string (required, length 0..150) - document/reference number
+//   - vendorName: string (required, length 0..200) - vendor or counterparty name
+//   - invoiceNo: string (required, length 0..150) - invoice reference number
+//   - totalAmount: number / int | float (required, range 0..1000000000000) - total monetary value
+//   - payloadJson: string (required, length 2..100000) - serialized form payload JSON
+//   - authorUid: string (required, length 1..128, immutable) - Firebase Auth UID of the creator
+//   - createdAt: timestamp (required, immutable, must equal request.time on create) - server creation timestamp
+//   - updatedAt: timestamp (required, must equal request.time on create and update) - server update timestamp
+//
+// Access Assumptions:
+//   - Firebase Authentication (including Anonymous Auth) is required for all operations.
+//   - All authenticated users may read (get, list) documents in fppp_submissions.
+//   - Only authenticated users setting authorUid == request.auth.uid and server timestamps may create documents.
+//   - Only the original document author (resource.data.authorUid == request.auth.uid) may update or delete their submission.
+//   - All other collections and paths are denied by default.
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the client is authenticated (including Firebase Anonymous Auth)
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user matches a given userId
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Check if the authenticated user owns the existing document via authorUid
+    function isDocOwner() {
+      return resource != null &&
+             'authorUid' in resource.data &&
+             isOwner(resource.data.authorUid);
+    }
+
+    // Verify authorUid matches the authenticated user on create
+    function uidUnchanged() {
+      return 'authorUid' in request.resource.data &&
+             request.resource.data.authorUid == request.auth.uid;
+    }
+
+    // Verify authorUid is not modified on update
+    function uidNotModified() {
+      return 'authorUid' in request.resource.data &&
+             request.resource.data.authorUid == resource.data.authorUid;
+    }
+
+    // Validate all required fields exist on the incoming document
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate the incoming document contains only allowed fields (strict schema)
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate string type and character length bounds
+    function validStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string &&
+             request.resource.data[field].size() >= minLen &&
+             request.resource.data[field].size() <= maxLen;
+    }
+
+    // Validate numeric type (int or float) and inclusive value range
+    function validNumberRange(field, minVal, maxVal) {
+      return (request.resource.data[field] is int || request.resource.data[field] is float) &&
+             request.resource.data[field] >= minVal &&
+             request.resource.data[field] <= maxVal;
+    }
+
+    // Ensure specified immutable fields are not altered during an update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators (Called on BOTH create and update)
+    // ===============================================================
+
+    function isValidSubmission(data) {
+      let allowedFields = [
+        'docType',
+        'title',
+        'nomor',
+        'vendorName',
+        'invoiceNo',
+        'totalAmount',
+        'payloadJson',
+        'authorUid',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasRequiredFields(allowedFields) &&
+             hasOnlyAllowedFields(allowedFields) &&
+             data.docType is string &&
+             data.docType in ['prescreening', 'fppp_osc', 'fppp_pag'] &&
+             validStringLength('title', 1, 200) &&
+             validStringLength('nomor', 0, 150) &&
+             validStringLength('vendorName', 0, 200) &&
+             validStringLength('invoiceNo', 0, 150) &&
+             validNumberRange('totalAmount', 0, 1000000000000) &&
+             validStringLength('payloadJson', 2, 100000) &&
+             validStringLength('authorUid', 1, 128) &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /fppp_submissions/{submissionId} {
+      // Allow single-document reads and collection queries for authenticated clients
+      allow get, list: if isAuthenticated();
+
+      // Allow creation if authenticated, schema/bounds are valid, ownership matches caller, and server timestamps are used
+      allow create: if isAuthenticated() &&
+                    isValidSubmission(request.resource.data) &&
+                    uidUnchanged() &&
+                    request.resource.data.createdAt == request.time &&
+                    request.resource.data.updatedAt == request.time;
+
+      // Allow updates only by the original author, preserving immutable fields, validating full schema, and refreshing updatedAt
+      allow update: if isDocOwner() &&
+                    isValidSubmission(request.resource.data) &&
+                    uidNotModified() &&
+                    areImmutableFieldsUnchanged(['authorUid', 'createdAt']) &&
+                    request.resource.data.authorUid == resource.data.authorUid &&
+                    request.resource.data.createdAt == resource.data.createdAt &&
+                    request.resource.data.updatedAt == request.time;
+
+      // Allow deletion only by the original author
+      allow delete: if isDocOwner();
+    }
+
+    // Default deny on all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
