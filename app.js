@@ -106,6 +106,7 @@
   function loadState() {
     const fallback = {
       activeDoc: 'prescreening',
+      lastFormDoc: 'prescreening',
       showPlaceholders: true,
       prescreening: createDefaultPrescreening(),
       fppp_osc: createDefaultFppp(),
@@ -117,6 +118,9 @@
       const parsed = JSON.parse(raw);
       return {
         activeDoc: parsed.activeDoc || 'prescreening',
+        lastFormDoc: ['prescreening', 'fppp_osc', 'fppp_pag'].includes(parsed.lastFormDoc)
+          ? parsed.lastFormDoc
+          : 'prescreening',
         showPlaceholders: typeof parsed.showPlaceholders === 'boolean' ? parsed.showPlaceholders : true,
         prescreening: mergePrescreening(parsed.prescreening),
         fppp_osc: mergeFppp(parsed.fppp_osc),
@@ -241,8 +245,12 @@
   };
 
   function selectDocTab(docKey, moveFocus = false) {
-    if (!panels[docKey]) docKey = 'prescreening';
+    const validKeys = ['dashboard', 'prescreening', 'fppp_osc', 'fppp_pag'];
+    if (!validKeys.includes(docKey)) docKey = 'prescreening';
     state.activeDoc = docKey;
+    if (docKey !== 'dashboard') {
+      state.lastFormDoc = docKey;
+    }
     saveState();
 
     for (const tab of tabs) {
@@ -256,19 +264,38 @@
       }
     }
 
-    for (const [key, panel] of Object.entries(panels)) {
-      if (key === docKey) {
-        panel.removeAttribute('hidden');
-      } else {
-        panel.setAttribute('hidden', 'until-found');
+    const isDash = docKey === 'dashboard';
+    const dashView = document.getElementById('dashboard-view');
+    const formWorkspace = document.getElementById('form-workspace');
+    const previewControls = document.getElementById('preview-controls-bar');
+    const headerFormActions = document.getElementById('header-form-actions');
+    const headerDashActions = document.getElementById('header-dash-actions');
+
+    if (dashView) dashView.hidden = !isDash;
+    if (formWorkspace) formWorkspace.hidden = isDash;
+    if (previewControls) previewControls.hidden = isDash;
+    if (headerFormActions) headerFormActions.hidden = isDash;
+    if (headerDashActions) headerDashActions.hidden = !isDash;
+
+    if (!isDash) {
+      for (const [key, panel] of Object.entries(panels)) {
+        if (key === docKey) {
+          panel.removeAttribute('hidden');
+        } else {
+          panel.setAttribute('hidden', 'until-found');
+        }
       }
+
+      for (const [key, sheet] of Object.entries(sheets)) {
+        sheet.classList.toggle('is-active-sheet', key === docKey);
+      }
+
+      applyPreviewScale();
     }
 
-    for (const [key, sheet] of Object.entries(sheets)) {
-      sheet.classList.toggle('is-active-sheet', key === docKey);
+    if (window.KonektaCloud?.onTabChanged) {
+      window.KonektaCloud.onTabChanged(docKey);
     }
-
-    applyPreviewScale();
   }
 
   function initTabs() {
@@ -422,7 +449,7 @@
 
     form.addEventListener('submit', (e) => {
       e.preventDefault();
-      window.print();
+      triggerPrintAndRecord();
     });
   }
 
@@ -881,7 +908,7 @@
 
     form.addEventListener('submit', (e) => {
       e.preventDefault();
-      window.print();
+      triggerPrintAndRecord();
     });
 
     mount.appendChild(form);
@@ -1452,15 +1479,55 @@
     }
   }
 
-  function resetActiveForm() {
-    const active = state.activeDoc;
+  function hasMeaningfulInput(docKey) {
+    if (docKey === 'prescreening') {
+      const d = state.prescreening;
+      const textFields = [
+        d.no, d.namaPerusahaan, d.rekening, d.noSpk, d.perihalSpk,
+        d.invoiceNo, d.nominalInvoice, d.pic1, d.pic2,
+        d.oscDiperiksa, d.oscDibuat, d.finDikonfirmasi, d.boxKeterangan,
+        d.statusManager, d.tanggalVerifikasi, d.maker
+      ];
+      if (textFields.some((v) => String(v || '').trim() !== '')) return true;
+      return d.docs.some((it) => it.vendor !== '' || (it.keterangan || '').trim() !== '');
+    }
+    if (docKey === 'fppp_osc' || docKey === 'fppp_pag') {
+      const d = state[docKey];
+      const textFields = [
+        d.noUrut, d.namaGroup, d.namaTeam, d.romawiBulan, d.tahun, d.nomorManual,
+        d.namaVendor, d.noSpk, d.jumlahManual, d.rekening, d.ppn, d.pph,
+        d.oscDisetujuiNama, d.oscDiperiksaNama, d.pagSignerNama, d.pagCheckerNama, d.pagMakerNama,
+        d.finBudgetStatus, d.finDiverifikasi, d.finKeterangan
+      ];
+      if (textFields.some((v) => String(v || '').trim() !== '')) return true;
+      if (d.items.some((it) => Object.values(it).some((v) => String(v || '').trim() !== ''))) return true;
+      return Object.values(d.lampiran).some((v) => v === true || (typeof v === 'string' && v.trim() !== ''));
+    }
+    return false;
+  }
+
+  let lastAutoPrintRecordTs = 0;
+
+  function triggerPrintAndRecord() {
+    if (state.activeDoc === 'dashboard') {
+      selectDocTab(state.lastFormDoc || 'prescreening', false);
+    }
+    lastAutoPrintRecordTs = Date.now();
+    if (window.KonektaCloud?.recordProcessedDocument) {
+      window.KonektaCloud.recordProcessedDocument('printed', { silent: true });
+    }
+    window.print();
+  }
+
+  function resetActiveForm(skipConfirm = false) {
+    const active = state.activeDoc === 'dashboard' ? (state.lastFormDoc || 'prescreening') : state.activeDoc;
     const docLabel = active === 'prescreening'
       ? 'Form Prescreening FPPP'
       : active === 'fppp_osc'
         ? 'Form FPPP (Dengan Verifikasi OSC)'
         : 'Form FPPP (Tanpa Verifikasi OSC)';
 
-    if (!window.confirm(`Kosongkan seluruh isian pada ${docLabel}?`)) return;
+    if (!skipConfirm && !window.confirm(`Kosongkan isian pada ${docLabel} untuk mulai dokumen baru?`)) return;
 
     if (active === 'prescreening') {
       state.prescreening = createDefaultPrescreening();
@@ -1478,7 +1545,11 @@
       buildFpppEditor('fppp_pag', 'mount-fppp-pag', 'heading-form-pag', false);
       renderFpppSheet('fppp_pag');
     }
-    announce(`${docLabel} telah dikosongkan.`);
+
+    if (window.KonektaCloud?.clearActiveLink) {
+      window.KonektaCloud.clearActiveLink(active);
+    }
+    announce(`${docLabel} siap diisi untuk dokumen baru.`);
   }
 
   function buildPdfFilename() {
@@ -1588,7 +1659,10 @@
       pdf.addImage(imgData, 'JPEG', offsetX, 0, renderW, renderH, undefined, 'FAST');
       const filename = buildPdfFilename();
       pdf.save(filename);
-      announce(`File ${filename} berhasil diunduh.`);
+      if (window.KonektaCloud?.recordProcessedDocument) {
+        window.KonektaCloud.recordProcessedDocument('pdf', { silent: true });
+      }
+      announce(`File ${filename} berhasil diunduh dan dicatat ke Dashboard.`);
     } catch (err) {
       console.error('Gagal membuat PDF:', err);
       announce('Terjadi kendala saat membuat PDF.');
@@ -1630,6 +1704,16 @@
         viewport.style.inlineSize = '';
         viewport.style.blockSize = '';
       }
+      // Also record keyboard Ctrl+P prints if form has meaningful input
+      if (
+        state.activeDoc !== 'dashboard' &&
+        Date.now() - lastAutoPrintRecordTs > 3000 &&
+        hasMeaningfulInput(state.activeDoc) &&
+        window.KonektaCloud?.recordProcessedDocument
+      ) {
+        lastAutoPrintRecordTs = Date.now();
+        window.KonektaCloud.recordProcessedDocument('printed', { silent: true });
+      }
     });
     window.addEventListener('afterprint', applyPreviewScale);
 
@@ -1637,9 +1721,20 @@
     document.querySelectorAll('.js-download-pdf-btn').forEach((btn) => {
       btn.addEventListener('click', downloadActivePdf);
     });
-    document.getElementById('btn-print').addEventListener('click', () => window.print());
+    document.getElementById('btn-print').addEventListener('click', triggerPrintAndRecord);
     document.getElementById('btn-sync-data').addEventListener('click', syncCommonDataToActiveForm);
-    document.getElementById('btn-reset-form').addEventListener('click', resetActiveForm);
+    document.getElementById('btn-reset-form').addEventListener('click', () => resetActiveForm(false));
+
+    const btnDashNew = document.getElementById('btn-dash-new-doc');
+    if (btnDashNew) {
+      btnDashNew.addEventListener('click', () => {
+        const target = state.lastFormDoc || 'prescreening';
+        selectDocTab(target, false);
+        if (window.KonektaCloud?.hasActiveLink?.(target)) {
+          resetActiveForm(true);
+        }
+      });
+    }
 
     buildPrescreeningEditor();
     buildFpppEditor('fppp_osc', 'mount-fppp-osc', 'heading-form-osc', true);
@@ -1652,10 +1747,16 @@
     selectDocTab(state.activeDoc, false);
   }
 
-  // Expose safe bridge for Cloud Firestore module
+  // Expose safe bridge for Cloud Firestore & Dashboard module
   window.KonektaApp = {
-    getActiveSummary() {
-      const docType = state.activeDoc;
+    getActiveDocKey() {
+      return state.activeDoc;
+    },
+
+    getActiveSummary(overrideDocKey) {
+      const docType = overrideDocKey || (state.activeDoc === 'dashboard' ? state.lastFormDoc : state.activeDoc) || 'prescreening';
+      const hasInput = hasMeaningfulInput(docType);
+
       if (docType === 'prescreening') {
         const d = state.prescreening;
         const vendorName = (d.namaPerusahaan || '').trim();
@@ -1664,9 +1765,10 @@
         const totalAmount = Math.max(0, parseNumber(d.nominalInvoice));
         const title = vendorName
           ? `Prescreening — ${vendorName}`
-          : (invoiceNo ? `Prescreening — Inv ${invoiceNo}` : 'Draft Form Prescreening FPPP');
+          : (invoiceNo ? `Prescreening — Inv ${invoiceNo}` : 'Form Prescreening FPPP');
         return {
           docType,
+          hasInput,
           title: title.slice(0, 200),
           nomor: nomor.slice(0, 150),
           vendorName: vendorName.slice(0, 200),
@@ -1682,14 +1784,16 @@
       const totalAmount = Math.max(0, (d.jumlahManual || '').trim() ? manualAmt : grandTotal);
       const vendorName = (d.namaVendor || '').trim();
       const invoiceNo = (d.items[0]?.nomorInvoice || '').trim();
-      const nomor = formatNomorHeader(d, false).replace(/^Nomor\s*:\s*/i, '').trim();
+      const rawNomor = formatNomorHeader(d, false).replace(/^Nomor\s*:\s*/i, '').trim();
+      const nomor = rawNomor.includes('......../........') ? '' : rawNomor;
       const prefix = docType === 'fppp_osc' ? 'FPPP (OSC)' : 'FPPP (PAG)';
       const title = vendorName
         ? `${prefix} — ${vendorName}`
-        : (invoiceNo ? `${prefix} — Inv ${invoiceNo}` : `Draft ${prefix}`);
+        : (invoiceNo ? `${prefix} — Inv ${invoiceNo}` : `Form ${prefix}`);
 
       return {
         docType,
+        hasInput,
         title: title.slice(0, 200),
         nomor: nomor.slice(0, 150),
         vendorName: vendorName.slice(0, 200),
@@ -1720,9 +1824,11 @@
         renderFpppSheet('fppp_pag');
         selectDocTab('fppp_pag', false);
       }
-      announce('Arsip dokumen dari Cloud Firestore berhasil dimuat ke form.');
+      announce('Dokumen dari Dashboard berhasil dimuat ke form.');
     },
 
+    selectDocTab,
+    resetActiveForm,
     announce
   };
 

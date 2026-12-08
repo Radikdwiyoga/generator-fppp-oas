@@ -8,7 +8,7 @@ rules_version = '2';
 //
 // Collection: fppp_submissions
 // Document ID: {submissionId} (auto-generated or client-specified ID)
-// Fields (strictly these 10 required keys, no extraneous fields allowed):
+// Fields (strictly these 15 required keys, no extraneous fields allowed):
 //   - docType: string (required, enum: ['prescreening', 'fppp_osc', 'fppp_pag']) - submission form category
 //   - title: string (required, length 1..200) - display title of the submission
 //   - nomor: string (required, length 0..150) - document/reference number
@@ -16,15 +16,23 @@ rules_version = '2';
 //   - invoiceNo: string (required, length 0..150) - invoice reference number
 //   - totalAmount: number / int | float (required, range 0..1000000000000) - total monetary value
 //   - payloadJson: string (required, length 2..100000) - serialized form payload JSON
+//   - lastAction: string (required, enum: ['saved', 'printed', 'pdf']) - most recent document processing action
+//   - paymentStatus: string (required, enum: ['diproses', 'verifikasi_finance', 'terbayarkan', 'dikembalikan']) - Finance payment workflow status
+//   - paidDate: string (required, length 0..40) - payment date string recorded by Finance (empty when unpaid)
+//   - paidBy: string (required, length 0..120) - Finance PIC / verifier name or identifier
+//   - paymentNote: string (required, length 0..300) - payment or verification remarks from Finance
 //   - authorUid: string (required, length 1..128, immutable) - Firebase Auth UID of the creator
 //   - createdAt: timestamp (required, immutable, must equal request.time on create) - server creation timestamp
 //   - updatedAt: timestamp (required, must equal request.time on create and update) - server update timestamp
 //
 // Access Assumptions:
-//   - Firebase Authentication (including Anonymous Auth) is required for all operations.
-//   - All authenticated users may read (get, list) documents in fppp_submissions.
-//   - Only authenticated users setting authorUid == request.auth.uid and server timestamps may create documents.
-//   - Only the original document author (resource.data.authorUid == request.auth.uid) may update or delete their submission.
+//   - Firebase Authentication (including Anonymous Auth for internal portal sessions) is required for all operations.
+//   - All authenticated users may read (get, list) documents in fppp_submissions to power the Document Processing & Finance Dashboard.
+//   - Authenticated users may create documents only when authorUid == request.auth.uid, timestamps equal request.time, and all 15 fields pass strict validation.
+//   - Updates require full 15-field schema validation, immutable authorUid and createdAt, updatedAt == request.time, and EITHER:
+//       (a) Owner full update: resource.data.authorUid == request.auth.uid, OR
+//       (b) Finance payment status update: strictly limited to ['lastAction', 'paymentStatus', 'paidDate', 'paidBy', 'paymentNote', 'updatedAt'], keeping all form content and ownership fields untouched.
+//   - Only the original document author (resource.data.authorUid == request.auth.uid) may delete their submission.
 //   - All other collections and paths are denied by default.
 //
 // ===============================================================
@@ -94,6 +102,31 @@ service cloud.firestore {
       return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
     }
 
+    // Verify an update only modifies Finance payment workflow / action tracking fields
+    // and leaves all core submission content, ownership, and creation metadata untouched
+    function isFinancePaymentStatusUpdate() {
+      return resource != null &&
+             request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+               'lastAction',
+               'paymentStatus',
+               'paidDate',
+               'paidBy',
+               'paymentNote',
+               'updatedAt'
+             ]) &&
+             areImmutableFieldsUnchanged([
+               'docType',
+               'title',
+               'nomor',
+               'vendorName',
+               'invoiceNo',
+               'totalAmount',
+               'payloadJson',
+               'authorUid',
+               'createdAt'
+             ]);
+    }
+
     // ===============================================================
     // Domain Validators (Called on BOTH create and update)
     // ===============================================================
@@ -107,6 +140,11 @@ service cloud.firestore {
         'invoiceNo',
         'totalAmount',
         'payloadJson',
+        'lastAction',
+        'paymentStatus',
+        'paidDate',
+        'paidBy',
+        'paymentNote',
         'authorUid',
         'createdAt',
         'updatedAt'
@@ -121,6 +159,13 @@ service cloud.firestore {
              validStringLength('invoiceNo', 0, 150) &&
              validNumberRange('totalAmount', 0, 1000000000000) &&
              validStringLength('payloadJson', 2, 100000) &&
+             data.lastAction is string &&
+             data.lastAction in ['saved', 'printed', 'pdf'] &&
+             data.paymentStatus is string &&
+             data.paymentStatus in ['diproses', 'verifikasi_finance', 'terbayarkan', 'dikembalikan'] &&
+             validStringLength('paidDate', 0, 40) &&
+             validStringLength('paidBy', 0, 120) &&
+             validStringLength('paymentNote', 0, 300) &&
              validStringLength('authorUid', 1, 128) &&
              data.createdAt is timestamp &&
              data.updatedAt is timestamp;
@@ -134,21 +179,23 @@ service cloud.firestore {
       // Allow single-document reads and collection queries for authenticated clients
       allow get, list: if isAuthenticated();
 
-      // Allow creation if authenticated, schema/bounds are valid, ownership matches caller, and server timestamps are used
+      // Allow creation if authenticated, full 15-field schema/bounds are valid, ownership matches caller, and server timestamps are used
       allow create: if isAuthenticated() &&
                     isValidSubmission(request.resource.data) &&
                     uidUnchanged() &&
                     request.resource.data.createdAt == request.time &&
                     request.resource.data.updatedAt == request.time;
 
-      // Allow updates only by the original author, preserving immutable fields, validating full schema, and refreshing updatedAt
-      allow update: if isDocOwner() &&
+      // Allow updates if authenticated, full 15-field schema/bounds are valid, immutable fields are preserved,
+      // updatedAt equals request.time, and caller is either the document owner OR performing a restricted Finance payment status update
+      allow update: if isAuthenticated() &&
                     isValidSubmission(request.resource.data) &&
                     uidNotModified() &&
                     areImmutableFieldsUnchanged(['authorUid', 'createdAt']) &&
                     request.resource.data.authorUid == resource.data.authorUid &&
                     request.resource.data.createdAt == resource.data.createdAt &&
-                    request.resource.data.updatedAt == request.time;
+                    request.resource.data.updatedAt == request.time &&
+                    (isDocOwner() || isFinancePaymentStatusUpdate());
 
       // Allow deletion only by the original author
       allow delete: if isDocOwner();

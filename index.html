@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Sistem Pembuatan Dokumen FPPP &amp; Prescreening — Konekta</title>
-  <link rel="stylesheet" href="styles.css?v=5">
+  <link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
   <!-- App Topbar (Hidden when printing) -->
@@ -13,29 +13,26 @@
       <img src="assets/konekta-logo.png" alt="Konekta" width="160" height="45" class="brand-logo">
       <div class="brand-divider" aria-hidden="true"></div>
       <div class="brand-text">
-        <h1 class="app-title">Generator Dokumen Pembayaran FPPP</h1>
-        <p class="app-subtitle">Isi form dan cetak langsung sesuai format standar template asli</p>
+        <h1 class="app-title">Generator &amp; Monitoring Dokumen FPPP</h1>
+        <p class="app-subtitle">Buat, cetak/unduh PDF sesuai template, dan pantau status pembayaran Finance</p>
       </div>
     </div>
 
-    <div class="header-actions">
-      <button type="button" id="btn-cloud-save" class="btn btn-cloud" title="Simpan dokumen aktif ke database Cloud Firestore">
+    <div class="header-actions" id="header-form-actions">
+      <button type="button" id="btn-cloud-save" class="btn btn-cloud" title="Simpan dokumen aktif ke Dashboard &amp; Cloud Firestore">
         <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
           <path d="M12 13v5M9.5 15.5 12 13l2.5 2.5"/>
         </svg>
-        <span id="btn-cloud-save-label">Simpan Cloud</span>
-      </button>
-      <button type="button" id="btn-cloud-history" class="btn btn-secondary" title="Lihat dan muat riwayat arsip dokumen dari Cloud Firestore">
-        Riwayat Cloud
+        <span id="btn-cloud-save-label">Simpan Dokumen</span>
       </button>
       <button type="button" id="btn-sync-data" class="btn btn-secondary" title="Salin data vendor, rekening, SPK, dan invoice dari dokumen lain">
         Salin Data Umum
       </button>
-      <button type="button" id="btn-reset-form" class="btn btn-outline-danger" title="Kosongkan isian pada dokumen yang sedang aktif">
-        Kosongkan Form
+      <button type="button" id="btn-reset-form" class="btn btn-outline-danger" title="Kosongkan isian untuk membuat dokumen baru">
+        Reset / Baru
       </button>
-      <button type="button" id="btn-download-pdf" class="btn btn-success" title="Simpan dan unduh dokumen aktif sebagai file PDF">
+      <button type="button" id="btn-download-pdf" class="btn btn-success" title="Simpan ke Dashboard dan unduh sebagai file PDF">
         <svg class="btn-pdf-icon" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
           <polyline points="7 10 12 15 17 10"/>
@@ -44,7 +41,7 @@
         <progress aria-label="Menyiapkan PDF" class="loading-spinner" hidden></progress>
         <span class="btn-pdf-label">Save / Download PDF</span>
       </button>
-      <button type="button" id="btn-print" class="btn btn-primary">
+      <button type="button" id="btn-print" class="btn btn-primary" title="Cetak dokumen dan catat otomatis ke Dashboard">
         <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
           <rect x="6" y="14" width="12" height="8"/>
@@ -52,11 +49,24 @@
         Cetak Dokumen
       </button>
     </div>
+
+    <div class="header-actions" id="header-dash-actions" hidden>
+      <button type="button" id="btn-dash-new-doc" class="btn btn-primary">
+        + Buat Dokumen Baru
+      </button>
+      <button type="button" id="btn-dash-refresh" class="btn btn-secondary">
+        Muat Ulang Data
+      </button>
+    </div>
   </header>
 
-  <!-- Document Selector Tabs (Hidden when printing) -->
+  <!-- Document & Dashboard Selector Tabs (Hidden when printing) -->
   <div class="tabbar-bar no-print">
-    <div class="tablist-scroller" focusgroup="tablist nomemory" role="tablist" aria-label="Pilih Template Dokumen">
+    <div class="tablist-scroller" focusgroup="tablist nomemory" role="tablist" aria-label="Pilih Halaman atau Template Dokumen">
+      <button type="button" role="tab" id="tab-dashboard" data-doc="dashboard" aria-selected="false" tabindex="-1">
+        Dashboard Dokumen
+        <span id="dashboard-count-badge" class="tab-count-badge">0</span>
+      </button>
       <button type="button" role="tab" id="tab-prescreening" data-doc="prescreening" aria-selected="true" focusgroupstart>
         1. Form Prescreening FPPP
       </button>
@@ -68,7 +78,7 @@
       </button>
     </div>
 
-    <div class="preview-controls">
+    <div class="preview-controls" id="preview-controls-bar">
       <div class="checkbox-inline">
         <input type="checkbox" id="toggle-placeholders" checked>
         <label for="toggle-placeholders">Tampilkan teks contoh saat kosong</label>
@@ -88,10 +98,107 @@
   <!-- Live Status Announcement for Assistive Tech -->
   <div id="live-status" class="visually-hidden" role="status" aria-live="polite"></div>
 
-  <!-- Main Workspace Split Layout -->
-  <main class="workspace">
+  <!-- ================================================================== -->
+  <!-- DASHBOARD VIEW: PROCESSED DOCUMENTS & FINANCE PAYMENT TRACKING     -->
+  <!-- ================================================================== -->
+  <section id="dashboard-view" class="dashboard-view no-print" role="tabpanel" aria-labelledby="tab-dashboard" hidden>
+    <div class="dashboard-container">
+      <div class="dash-hero">
+        <div>
+          <h2 class="dash-title">Dashboard Dokumen Diproses &amp; Pembayaran Finance</h2>
+          <p class="dash-subtitle">Setiap dokumen yang selesai <strong>dicetak</strong>, <strong>diunduh PDF</strong>, atau <strong>disimpan</strong> otomatis masuk ke daftar ini untuk pemantauan status pembayaran Tim Finance.</p>
+        </div>
+        <div class="dash-sync-pill" id="dash-connection-status">Sinkron Cloud Aktif</div>
+      </div>
+
+      <!-- KPI Summary Cards -->
+      <div class="dash-kpi-grid" aria-label="Ringkasan Dokumen dan Pembayaran">
+        <article class="kpi-card">
+          <span class="kpi-label">Total Dokumen Diproses</span>
+          <strong class="kpi-count" id="kpi-total-count">0</strong>
+          <span class="kpi-amount" id="kpi-total-amount">Rp 0</span>
+        </article>
+
+        <article class="kpi-card kpi-card-pending">
+          <span class="kpi-label">Menunggu Pembayaran Finance</span>
+          <strong class="kpi-count" id="kpi-unpaid-count">0</strong>
+          <span class="kpi-amount" id="kpi-unpaid-amount">Rp 0</span>
+        </article>
+
+        <article class="kpi-card kpi-card-paid">
+          <span class="kpi-label">Sudah Terbayarkan (Finance)</span>
+          <strong class="kpi-count" id="kpi-paid-count">0</strong>
+          <span class="kpi-amount" id="kpi-paid-amount">Rp 0</span>
+        </article>
+
+        <article class="kpi-card kpi-card-returned">
+          <span class="kpi-label">Dikembalikan / Revisi</span>
+          <strong class="kpi-count" id="kpi-returned-count">0</strong>
+          <span class="kpi-amount" id="kpi-returned-amount">Rp 0</span>
+        </article>
+      </div>
+
+      <!-- Filter & Search Bar -->
+      <search class="dash-toolbar">
+        <div class="dash-filter-grid">
+          <div class="dash-filter-field">
+            <label for="dash-filter-payment">Status Pembayaran Finance</label>
+            <select id="dash-filter-payment" name="payment_filter">
+              <option value="all">Semua Status Pembayaran</option>
+              <option value="unpaid">Belum Terbayarkan (Diproses &amp; Verifikasi)</option>
+              <option value="terbayarkan">Sudah Terbayarkan ✓</option>
+              <option value="diproses">Sedang Diproses</option>
+              <option value="verifikasi_finance">Verifikasi Tim Finance</option>
+              <option value="dikembalikan">Dikembalikan / Revisi</option>
+            </select>
+          </div>
+
+          <div class="dash-filter-field">
+            <label for="dash-filter-type">Jenis Template Dokumen</label>
+            <select id="dash-filter-type" name="type_filter">
+              <option value="all">Semua Jenis Dokumen</option>
+              <option value="prescreening">1. Form Prescreening FPPP</option>
+              <option value="fppp_osc">2. Form FPPP (Dengan Verifikasi OSC)</option>
+              <option value="fppp_pag">3. Form FPPP (Tanpa Verifikasi OSC)</option>
+            </select>
+          </div>
+
+          <div class="dash-filter-field dash-search-field">
+            <label for="dash-search-input">Cari Dokumen</label>
+            <input type="search" id="dash-search-input" name="q" placeholder="Cari vendor/perusahaan, no FPPP, no invoice, atau PIC Finance..." autocorrect="off" autocapitalize="none" spellcheck="false">
+          </div>
+        </div>
+      </search>
+
+      <!-- Responsive Processed Documents Table -->
+      <div tabindex="0" role="region" aria-labelledby="dash-table-caption" class="dash-table-wrapper">
+        <table class="dash-table">
+          <caption id="dash-table-caption" class="visually-hidden">Daftar dokumen FPPP dan Prescreening yang sudah diproses beserta status pembayaran Tim Finance</caption>
+          <thead>
+            <tr>
+              <th scope="col">Vendor / Dokumen</th>
+              <th scope="col">Invoice &amp; Nominal</th>
+              <th scope="col">Status Proses</th>
+              <th scope="col">Status Pembayaran Finance</th>
+              <th scope="col">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="dash-table-tbody">
+            <tr>
+              <td colspan="5" class="dash-empty-cell">Memuat daftar dokumen yang sudah diproses...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Workspace Split Layout (Form Editor + Live Paper Preview) -->
+  <main id="form-workspace" class="workspace">
     <!-- LEFT: Interactive Form Editor Panels (Hidden when printing) -->
     <aside class="editor-pane no-print" aria-label="Panel Input Data Dokumen">
+      <!-- Finance Status Banner when editing an existing processed document -->
+      <div id="active-doc-status-bar" class="active-doc-status-bar" hidden></div>
 
       <!-- ================================================================ -->
       <!-- PANEL 1: FORM PRESCREENING DOKUMEN PEMBAYARAN FPPP               -->
@@ -395,43 +502,75 @@
     </section>
   </main>
 
-  <!-- Native Modal Dialog for Cloud Firestore Archive (Hidden when printing) -->
-  <dialog id="cloud-archive-dialog" class="cloud-dialog no-print" closedby="any" aria-labelledby="cloud-dialog-title">
+  <!-- Native Modal Dialog for Updating Finance Team Payment Status -->
+  <dialog id="finance-status-dialog" class="cloud-dialog finance-dialog no-print" closedby="any" aria-labelledby="fin-dialog-title">
     <div class="cloud-dialog-header">
       <div>
-        <h1 id="cloud-dialog-title" class="cloud-dialog-heading">Riwayat Arsip Dokumen (Cloud Firestore)</h1>
-        <p class="cloud-dialog-sub">Pilih arsip untuk dimuat kembali ke form dan dicetak ulang.</p>
+        <h1 id="fin-dialog-title" class="cloud-dialog-heading">Update Status Pembayaran Tim Finance</h1>
+        <p id="fin-dialog-doc-summary" class="cloud-dialog-sub"></p>
       </div>
       <form method="dialog">
-        <button value="close" class="btn btn-secondary" autofocus>Tutup</button>
+        <button value="close" class="btn btn-secondary">Tutup</button>
       </form>
     </div>
 
-    <search class="cloud-filter-bar">
-      <div class="cloud-filter-row">
-        <label for="cloud-filter-type" class="visually-hidden">Filter jenis dokumen</label>
-        <select id="cloud-filter-type" name="filter_type">
-          <option value="all">Semua Jenis Dokumen</option>
-          <option value="prescreening">1. Form Prescreening FPPP</option>
-          <option value="fppp_osc">2. Form FPPP (Verifikasi OSC)</option>
-          <option value="fppp_pag">3. Form FPPP (Tanpa OSC)</option>
-        </select>
+    <form id="finance-status-form" action="#" method="post" novalidate>
+      <fieldset class="form-section">
+        <legend>Status Pembayaran</legend>
+        <div class="fin-status-options">
+          <div class="check-item">
+            <input type="radio" id="fin-st-diproses" name="paymentStatus" value="diproses">
+            <label for="fin-st-diproses">Sedang Diproses (Menunggu Verifikasi)</label>
+          </div>
+          <div class="check-item">
+            <input type="radio" id="fin-st-verifikasi" name="paymentStatus" value="verifikasi_finance">
+            <label for="fin-st-verifikasi">Verifikasi Tim Finance (Dalam Antrean Bayar)</label>
+          </div>
+          <div class="check-item">
+            <input type="radio" id="fin-st-terbayarkan" name="paymentStatus" value="terbayarkan">
+            <label for="fin-st-terbayarkan"><strong>Sudah Terbayarkan oleh Tim Finance ✓</strong></label>
+          </div>
+          <div class="check-item">
+            <input type="radio" id="fin-st-dikembalikan" name="paymentStatus" value="dikembalikan">
+            <label for="fin-st-dikembalikan">Dikembalikan / Perlu Revisi Dokumen</label>
+          </div>
+        </div>
+      </fieldset>
 
-        <label for="cloud-search-input" class="visually-hidden">Cari vendor atau nomor invoice</label>
-        <input type="search" id="cloud-search-input" name="q" placeholder="Cari nama vendor, nomor FPPP, atau invoice..." autocorrect="off" autocapitalize="none" spellcheck="false">
+      <fieldset class="form-section">
+        <legend>Informasi Pembayaran / Catatan Finance</legend>
+        <div class="field-grid-2">
+          <div class="field">
+            <label for="fin-paid-date">Tanggal Terbayarkan / Verifikasi</label>
+            <input type="date" id="fin-paid-date" name="paidDate">
+          </div>
+          <div class="field">
+            <label for="fin-paid-by">Diproses / Dibayarkan Oleh (Finance)</label>
+            <input type="text" id="fin-paid-by" name="paidBy" placeholder="Contoh: Rina (Finance)">
+          </div>
+        </div>
 
-        <button type="button" id="btn-cloud-refresh" class="btn btn-secondary">Muat Ulang</button>
+        <div class="field">
+          <label for="fin-payment-note">Catatan Pembayaran / No. Referensi Transfer</label>
+          <textarea id="fin-payment-note" name="paymentNote" rows="2" placeholder="Contoh: Sudah terbayarkan via Transfer Mandiri Ref #99281"></textarea>
+        </div>
+      </fieldset>
+
+      <div class="fin-dialog-actions">
+        <button type="button" id="btn-fin-quick-paid" class="btn btn-success">
+          ✓ Tandai Sudah Terbayarkan Hari Ini
+        </button>
+        <button type="submit" id="btn-fin-save" class="btn btn-primary">
+          Simpan Status
+        </button>
       </div>
-    </search>
-
-    <div id="cloud-status-banner" class="cloud-status-banner" role="status" aria-live="polite"></div>
-    <div id="cloud-archive-list" class="cloud-archive-list"></div>
+    </form>
   </dialog>
 
-  <script defer src="assets/logo-data.js?v=5"></script>
+  <script defer src="assets/logo-data.js?v=6"></script>
   <script defer src="assets/vendor/html2canvas.min.js"></script>
   <script defer src="assets/vendor/jspdf.umd.min.js"></script>
-  <script defer src="app.js?v=5"></script>
-  <script type="module" src="firebase-cloud.js?v=5"></script>
+  <script defer src="app.js?v=6"></script>
+  <script type="module" src="firebase-cloud.js?v=6"></script>
 </body>
 </html>
