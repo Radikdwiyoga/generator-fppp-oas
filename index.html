@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Sistem Pembuatan Dokumen FPPP &amp; Prescreening — Konekta</title>
-  <link rel="stylesheet" href="styles.css?v=6">
+  <link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
   <!-- App Topbar (Hidden when printing) -->
@@ -18,7 +18,7 @@
       </div>
     </div>
 
-    <div class="header-actions" id="header-form-actions">
+    <div class="header-actions" id="header-form-actions" hidden>
       <button type="button" id="btn-cloud-save" class="btn btn-cloud" title="Simpan dokumen aktif ke Dashboard &amp; Cloud Firestore">
         <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
@@ -50,7 +50,7 @@
       </button>
     </div>
 
-    <div class="header-actions" id="header-dash-actions" hidden>
+    <div class="header-actions" id="header-dash-actions">
       <button type="button" id="btn-dash-new-doc" class="btn btn-primary">
         + Buat Dokumen Baru
       </button>
@@ -63,11 +63,11 @@
   <!-- Document & Dashboard Selector Tabs (Hidden when printing) -->
   <div class="tabbar-bar no-print">
     <div class="tablist-scroller" focusgroup="tablist nomemory" role="tablist" aria-label="Pilih Halaman atau Template Dokumen">
-      <button type="button" role="tab" id="tab-dashboard" data-doc="dashboard" aria-selected="false" tabindex="-1">
+      <button type="button" role="tab" id="tab-dashboard" data-doc="dashboard" aria-selected="true" focusgroupstart>
         Dashboard Dokumen
         <span id="dashboard-count-badge" class="tab-count-badge">0</span>
       </button>
-      <button type="button" role="tab" id="tab-prescreening" data-doc="prescreening" aria-selected="true" focusgroupstart>
+      <button type="button" role="tab" id="tab-prescreening" data-doc="prescreening" aria-selected="false" tabindex="-1">
         1. Form Prescreening FPPP
       </button>
       <button type="button" role="tab" id="tab-fppp-osc" data-doc="fppp_osc" aria-selected="false" tabindex="-1">
@@ -78,7 +78,7 @@
       </button>
     </div>
 
-    <div class="preview-controls" id="preview-controls-bar">
+    <div class="preview-controls" id="preview-controls-bar" hidden>
       <div class="checkbox-inline">
         <input type="checkbox" id="toggle-placeholders" checked>
         <label for="toggle-placeholders">Tampilkan teks contoh saat kosong</label>
@@ -101,7 +101,7 @@
   <!-- ================================================================== -->
   <!-- DASHBOARD VIEW: PROCESSED DOCUMENTS & FINANCE PAYMENT TRACKING     -->
   <!-- ================================================================== -->
-  <section id="dashboard-view" class="dashboard-view no-print" role="tabpanel" aria-labelledby="tab-dashboard" hidden>
+  <section id="dashboard-view" class="dashboard-view no-print" role="tabpanel" aria-labelledby="tab-dashboard">
     <div class="dashboard-container">
       <div class="dash-hero">
         <div>
@@ -194,7 +194,7 @@
   </section>
 
   <!-- Main Workspace Split Layout (Form Editor + Live Paper Preview) -->
-  <main id="form-workspace" class="workspace">
+  <main id="form-workspace" class="workspace" hidden>
     <!-- LEFT: Interactive Form Editor Panels (Hidden when printing) -->
     <aside class="editor-pane no-print" aria-label="Panel Input Data Dokumen">
       <!-- Finance Status Banner when editing an existing processed document -->
@@ -203,7 +203,7 @@
       <!-- ================================================================ -->
       <!-- PANEL 1: FORM PRESCREENING DOKUMEN PEMBAYARAN FPPP               -->
       <!-- ================================================================ -->
-      <div role="tabpanel" id="panel-prescreening" aria-labelledby="tab-prescreening">
+      <div role="tabpanel" id="panel-prescreening" aria-labelledby="tab-prescreening" hidden="until-found">
         <div class="panel-inner">
           <div class="panel-header">
             <h2 id="heading-form-pre">Input Form Prescreening FPPP</h2>
@@ -567,10 +567,10 @@
     </form>
   </dialog>
 
-  <script defer src="assets/logo-data.js?v=6"></script>
+  <script defer src="assets/logo-data.js?v=7"></script>
   <script defer src="assets/vendor/html2canvas.min.js"></script>
   <script defer src="assets/vendor/jspdf.umd.min.js"></script>
-  <script defer src="app.js?v=6"></script>
-  <script type="module" src="firebase-cloud.js?v=6"></script>
+  <script defer src="app.js?v=7"></script>
+  <script type="module" src="firebase-cloud.js?v=7"></script>
 </body>
 </html>

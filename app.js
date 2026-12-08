@@ -105,7 +105,7 @@
 
   function loadState() {
     const fallback = {
-      activeDoc: 'prescreening',
+      activeDoc: 'dashboard',
       lastFormDoc: 'prescreening',
       showPlaceholders: true,
       prescreening: createDefaultPrescreening(),
@@ -117,7 +117,8 @@
       if (!raw) return fallback;
       const parsed = JSON.parse(raw);
       return {
-        activeDoc: parsed.activeDoc || 'prescreening',
+        // Always open on Dashboard as the main landing page every time the website is opened
+        activeDoc: 'dashboard',
         lastFormDoc: ['prescreening', 'fppp_osc', 'fppp_pag'].includes(parsed.lastFormDoc)
           ? parsed.lastFormDoc
           : 'prescreening',
@@ -1744,7 +1745,8 @@
     renderFpppSheet('fppp_osc');
     renderFpppSheet('fppp_pag');
 
-    selectDocTab(state.activeDoc, false);
+    // Always direct initial page load to Dashboard as main home page
+    selectDocTab('dashboard', false);
   }
 
   // Expose safe bridge for Cloud Firestore & Dashboard module
