@@ -11,6 +11,7 @@
     "location": "asia-southeast2"
   },
   "hosting": {
+    "site": "fppp-osc-oas",
     "public": ".",
     "ignore": [
       "firebase.json",
